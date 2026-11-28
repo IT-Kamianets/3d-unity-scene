@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using ITKamianets.Engine.Scene.Model;
 using UnityEngine;
 
@@ -22,8 +23,9 @@ namespace ITKamianets.Engine.Scene
             {
                 SceneId = source.SceneId,
                 CreatedAt = source.CreatedAt,
-                UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"),
-                Origin = ToTransformData(root, includeScale: false),
+                // Invariant: in some cultures ':' in a format is replaced by the local time separator.
+                UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH':'mm':'ss'Z'", CultureInfo.InvariantCulture),
+                Origin = ToTransformData(root, includeScale: true),
                 Metadata = source.Metadata,
                 Objects = new List<SceneObjectData>(),
             };
@@ -45,6 +47,16 @@ namespace ITKamianets.Engine.Scene
                 var parent = sceneObject.transform.parent;
                 var parentObject = parent != null && parent != root ? parent.GetComponentInParent<SceneObject>() : null;
 
+                // A SceneObject that came with an asset's content (a prefab or model that carries its own SceneObjects) is
+                // part of that asset, not an object of the document.
+                if (IsInsideAssetContent(sceneObject, parentObject))
+                {
+                    continue;
+                }
+
+                // The document's transform is relative to the parent object (or the scene root), whatever lies between.
+                var relativeTo = parentObject != null ? parentObject.transform : root;
+
                 data.Objects.Add(new SceneObjectData
                 {
                     Id = sceneObject.Id,
@@ -52,7 +64,7 @@ namespace ITKamianets.Engine.Scene
                     Name = loaded != null && loaded.Name == null && sceneObject.name == $"{sceneObject.Type} {sceneObject.Id}" ? null : sceneObject.name,
                     Type = sceneObject.Type,
                     ParentId = parentObject != null ? parentObject.Id : null,
-                    Transform = ToTransformData(sceneObject.transform, includeScale: true),
+                    Transform = RelativeTransformData(sceneObject.transform, relativeTo),
                     Boundary = loaded?.Boundary,
                     Volume = loaded?.Volume,
                     Asset = string.IsNullOrEmpty(sceneObject.Asset) ? null : sceneObject.Asset,
@@ -66,6 +78,43 @@ namespace ITKamianets.Engine.Scene
         public static string CaptureJson(LoadedScene scene)
         {
             return SceneJson.Serialize(Capture(scene));
+        }
+
+        internal static bool IsInsideAssetContent(SceneObject sceneObject, SceneObject parentObject)
+        {
+            return parentObject != null
+                && !string.IsNullOrEmpty(parentObject.Asset)
+                && sceneObject.transform.parent != parentObject.transform;
+        }
+
+        /// <summary>The transform of <paramref name="transform"/> as seen from <paramref name="relativeTo"/>, in schema coordinates.</summary>
+        internal static TransformData RelativeTransformData(Transform transform, Transform relativeTo)
+        {
+            if (transform.parent == relativeTo)
+            {
+                return ToTransformData(transform, includeScale: true);
+            }
+
+            var position = relativeTo.InverseTransformPoint(transform.position);
+            var rotation = Quaternion.Inverse(relativeTo.rotation) * transform.rotation;
+            var parentScale = relativeTo.lossyScale;
+            var scale = transform.lossyScale;
+            scale = new Vector3(
+                parentScale.x != 0f ? scale.x / parentScale.x : scale.x,
+                parentScale.y != 0f ? scale.y / parentScale.y : scale.y,
+                parentScale.z != 0f ? scale.z / parentScale.z : scale.z);
+
+            var data = new TransformData
+            {
+                Position = CoordinateConversion.ToSchema(position),
+                Rotation = CoordinateConversion.ToSchema(rotation),
+            };
+            if ((scale - Vector3.one).sqrMagnitude > 1e-10f)
+            {
+                data.Scale = new Vector3Data(scale.x, scale.y, scale.z);
+            }
+
+            return data;
         }
 
         private static TransformData ToTransformData(Transform transform, bool includeScale)

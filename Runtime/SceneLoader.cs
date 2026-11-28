@@ -33,31 +33,37 @@ namespace ITKamianets.Engine.Scene
             loaded.Data = data;
 
             // Create everything first, then parent: a child may come before its parent in the list.
-            var created = new Dictionary<string, SceneObject>();
-            foreach (var objectData in data.Objects)
+            // Every object is built, even one with a missing or repeated id: it gets a new unique id instead.
+            var ids = SceneIds.Assign(data.Objects, out var renamed);
+            foreach (var change in renamed)
             {
-                var sceneObject = Create(objectData);
-                if (!string.IsNullOrEmpty(objectData.Id) && !created.ContainsKey(objectData.Id))
-                {
-                    created.Add(objectData.Id, sceneObject);
-                }
-                else
-                {
-                    EngineLog.Warning(LogCategory, $"Scene '{data.SceneId}': object without a unique id ({objectData.Id ?? "null"}).");
-                }
+                EngineLog.Warning(LogCategory, $"Scene '{data.SceneId}': object without a unique id ({change.Key ?? "null"}) is now '{change.Value}'.");
+            }
 
+            var created = new Dictionary<string, SceneObject>();
+            var all = new List<SceneObject>(data.Objects.Count);
+            for (var i = 0; i < data.Objects.Count; i++)
+            {
+                var objectData = data.Objects[i];
+                var sceneObject = Create(objectData);
+                sceneObject.Id = ids[i];
+                created.Add(ids[i], sceneObject);
+                all.Add(sceneObject);
                 sceneObject.transform.SetParent(root.transform, false);
                 loaded.Register(sceneObject);
             }
 
-            foreach (var objectData in data.Objects)
+            for (var i = 0; i < data.Objects.Count; i++)
             {
-                if (string.IsNullOrEmpty(objectData.ParentId) || !created.TryGetValue(objectData.Id ?? string.Empty, out var child))
+                var objectData = data.Objects[i];
+                var child = all[i];
+                if (string.IsNullOrEmpty(objectData.ParentId))
                 {
                     continue;
                 }
 
-                if (created.TryGetValue(objectData.ParentId, out var parentObject) && !parentObject.transform.IsChildOf(child.transform))
+                // A parent id that was repeated means its first holder, which kept the id.
+                if (created.TryGetValue(objectData.ParentId, out var parentObject) && parentObject != child && !parentObject.transform.IsChildOf(child.transform))
                 {
                     child.transform.SetParent(parentObject.transform, false);
                 }
@@ -68,11 +74,11 @@ namespace ITKamianets.Engine.Scene
             }
 
             // Transforms are local to the parent, so apply them once the hierarchy is final.
-            foreach (var sceneObject in created.Values)
+            foreach (var sceneObject in all)
             {
                 var objectData = sceneObject.Data;
                 ApplyTransform(sceneObject.transform, objectData.Transform);
-                BuildContent(sceneObject, objectData, options);
+                BuildContent(sceneObject, objectData, options, loaded);
 
                 if (!string.IsNullOrEmpty(objectData.Asset))
                 {
@@ -107,7 +113,11 @@ namespace ITKamianets.Engine.Scene
             }
 
             target.localPosition = CoordinateConversion.FromSchema(data.Position);
-            target.localRotation = CoordinateConversion.FromSchema(data.Rotation);
+            // A document without a rotation reads as all zeros, which is not a rotation: treat it as none.
+            var rotation = data.Rotation;
+            target.localRotation = rotation.X == 0f && rotation.Y == 0f && rotation.Z == 0f && rotation.W == 0f
+                ? Quaternion.identity
+                : CoordinateConversion.FromSchema(rotation);
             if (data.Scale.HasValue)
             {
                 var scale = data.Scale.Value;
@@ -115,13 +125,15 @@ namespace ITKamianets.Engine.Scene
             }
         }
 
-        private static void BuildContent(SceneObject sceneObject, SceneObjectData data, SceneLoadOptions options)
+        private static void BuildContent(SceneObject sceneObject, SceneObjectData data, SceneLoadOptions options, LoadedScene loaded)
         {
             var go = sceneObject.gameObject;
 
             if (options.BuildSurfaces && data.Boundary != null && data.Boundary.Count >= 3)
             {
-                var mesh = BuildSurfaceMesh(data.Boundary, data.Id);
+                var mesh = BuildSurfaceMesh(data.Boundary, sceneObject.Id);
+                // The scene owns the meshes it made and destroys them when it goes.
+                loaded.Own(mesh);
                 var material = options.SurfaceMaterialFor?.Invoke(sceneObject) ?? options.SurfaceMaterial;
                 if (material != null && data.Type != SemanticLabel.INVISIBLE_WALL_FACE)
                 {

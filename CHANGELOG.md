@@ -5,6 +5,14 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+Fixes from the November 2026 code review:
+
+- Objects with a missing or repeated id are built and placed like the others, with a new unique id (`SceneIds`).
+- Saved transforms are relative to the parent SceneObject; SceneObjects that came inside an asset are not saved as objects of the document.
+- Surface meshes are destroyed with the scene. `updatedAt` is culture-invariant, the origin scale is kept, and a missing rotation is no rotation.
+
 ## [Unreleased]
 
 ### Added

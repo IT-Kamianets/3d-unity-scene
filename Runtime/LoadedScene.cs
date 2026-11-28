@@ -12,6 +12,7 @@ namespace ITKamianets.Engine.Scene
     public class LoadedScene : MonoBehaviour
     {
         private readonly Dictionary<string, SceneObject> _byId = new Dictionary<string, SceneObject>();
+        private readonly List<Object> _owned = new List<Object>();
 
         /// <summary>The document as it was loaded. Not updated as objects move; capture a new one with <see cref="SceneSaver"/>.</summary>
         public SceneData Data { get; internal set; }
@@ -71,7 +72,51 @@ namespace ITKamianets.Engine.Scene
         /// <summary>Destroys the scene's GameObjects.</summary>
         public void Unload()
         {
-            Destroy(gameObject);
+            ReleaseOwned();
+            if (Application.isPlaying)
+            {
+                Destroy(gameObject);
+            }
+            else
+            {
+                DestroyImmediate(gameObject);
+            }
+        }
+
+        /// <summary>Takes ownership of something the loader made (a surface mesh): it is destroyed with the scene.</summary>
+        internal void Own(Object asset)
+        {
+            if (asset != null)
+            {
+                _owned.Add(asset);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            ReleaseOwned();
+        }
+
+        private void ReleaseOwned()
+        {
+            foreach (var asset in _owned)
+            {
+                if (asset == null)
+                {
+                    continue;
+                }
+
+                if (Application.isPlaying)
+                {
+                    Destroy(asset);
+                }
+                else
+                {
+                    DestroyImmediate(asset);
+                }
+            }
+
+            _owned.Clear();
         }
 
         internal void Register(SceneObject sceneObject)
