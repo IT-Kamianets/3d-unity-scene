@@ -1,3 +1,4 @@
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using Newtonsoft.Json;
@@ -11,6 +12,9 @@ namespace ITKamianets.Engine.Scene.Model
     /// </summary>
     public class SceneData
     {
+        /// <summary>Fields this version does not know (from a newer schema or another tool). Kept as they are and written back on save.</summary>
+        [JsonExtensionData] public IDictionary<string, JToken> Extra;
+
         public const string CurrentSchemaVersion = "1.1.0";
         public const string Meters = "meters";
         public const string RightHandedYUp = "right-handed-y-up";

@@ -1,6 +1,6 @@
 {
   "name": "com.itkamianets.3d-unity-scene",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "displayName": "IT-Kamianets 3D Engine: Unity Scene",
   "description": "Builds live Unity scenes from 3d-scene-schema documents and saves them back: hierarchy, transforms, tags, surfaces and colliders, asset hook. C# model and JSON conversion of the schema (1.1.0).",
   "unity": "6000.6",
@@ -13,7 +13,7 @@
     "it-kamianets"
   ],
   "dependencies": {
-    "com.itkamianets.3d-unity-core": "0.1.0",
+    "com.itkamianets.3d-unity-core": "0.2.0",
     "com.unity.nuget.newtonsoft-json": "3.2.2",
     "com.unity.modules.physics": "1.0.0"
   }

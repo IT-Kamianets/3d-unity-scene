@@ -21,6 +21,9 @@ namespace ITKamianets.Engine.Scene
 
             var data = new SceneData
             {
+                // Written in the version it was read in, with the fields this version does not know kept.
+                SchemaVersion = string.IsNullOrEmpty(source.SchemaVersion) ? SceneData.CurrentSchemaVersion : source.SchemaVersion,
+                Extra = source.Extra,
                 SceneId = source.SceneId,
                 CreatedAt = source.CreatedAt,
                 // Invariant: in some cultures ':' in a format is replaced by the local time separator.
@@ -69,7 +72,12 @@ namespace ITKamianets.Engine.Scene
                     Volume = loaded?.Volume,
                     Asset = string.IsNullOrEmpty(sceneObject.Asset) ? null : sceneObject.Asset,
                     Metadata = MetadataFor(sceneObject, loaded),
+                    Extra = loaded?.Extra,
                 });
+                if (loaded?.Transform?.Extra != null)
+                {
+                    data.Objects[data.Objects.Count - 1].Transform.Extra = loaded.Transform.Extra;
+                }
             }
 
             return data;
@@ -137,7 +145,8 @@ namespace ITKamianets.Engine.Scene
         private static MetadataData MetadataFor(SceneObject sceneObject, SceneObjectData loaded)
         {
             var properties = loaded?.Metadata?.Properties;
-            if (sceneObject.Tags.Count == 0 && properties == null)
+            var extra = loaded?.Metadata?.Extra;
+            if (sceneObject.Tags.Count == 0 && properties == null && extra == null)
             {
                 return null;
             }
@@ -146,6 +155,7 @@ namespace ITKamianets.Engine.Scene
             {
                 Tags = sceneObject.Tags.Count > 0 ? new List<string>(sceneObject.Tags) : null,
                 Properties = properties,
+                Extra = extra,
             };
         }
     }

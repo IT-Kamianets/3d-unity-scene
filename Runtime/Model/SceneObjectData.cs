@@ -1,3 +1,4 @@
+using Newtonsoft.Json.Linq;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 
@@ -6,6 +7,9 @@ namespace ITKamianets.Engine.Scene.Model
     /// <summary>Mirrors scene-object.schema.json#/$defs/SceneObject.</summary>
     public class SceneObjectData
     {
+        /// <summary>Fields this version does not know (from a newer schema or another tool). Kept as they are and written back on save.</summary>
+        [JsonExtensionData] public IDictionary<string, JToken> Extra;
+
         [JsonProperty("id")] public string Id;
         [JsonProperty("name", NullValueHandling = NullValueHandling.Ignore)] public string Name;
         [JsonProperty("type")] public SemanticLabel Type;
