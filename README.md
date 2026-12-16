@@ -4,6 +4,26 @@
 
 It converts engine-independent scene definitions into live Unity scenes and synchronizes changes back into the shared scene format.
 
+### Install
+
+In Unity open Window > Package Manager > + > Add package from git URL and enter the URL with the version tag:
+
+```text
+https://github.com/IT-Kamianets/3d-unity-scene.git#v<version>
+```
+
+or add it to `Packages/manifest.json` of the game (pin a tag, never a branch):
+
+```json
+{
+  "dependencies": {
+    "com.itkamianets.3d-unity-scene": "https://github.com/IT-Kamianets/3d-unity-scene.git#v0.2.0"
+  }
+}
+```
+
+The versions are the tags `v0.2.0`, `v0.3.0` and so on, listed on the [releases page](https://github.com/IT-Kamianets/3d-unity-scene/releases) with their changelog. Unity needs 6000.6 or newer.
+
 ### Logic
 
 The package sits between Unity and `3d-scene-schema`.
