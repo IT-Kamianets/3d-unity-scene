@@ -4,7 +4,7 @@
 from `3d-scene-schema` documents and saves them back (`Scene Schema > Unity Scene > Scene Changes > Scene Schema`).
 Unity is not the permanent source of truth; the shared scene document is. It holds a C# model and JSON conversion
 of the schema (version 1.1.0; 1.0.0 documents are read too). Namespace `ITKamianets.Engine.Scene`, assemblies
-`ITKamianets.Engine.Scene` (Runtime) and `ITKamianets.Engine.Scene.Editor` (Editor, no code yet). Unity 6000.6.
+`ITKamianets.Engine.Scene` (Runtime) and `ITKamianets.Engine.Scene.Editor` (Editor, no code yet). Unity 6000.7.
 Version in `package.json`. Dependencies: `3d-unity-core`, `com.unity.nuget.newtonsoft-json`,
 `com.unity.modules.physics`.
 
@@ -52,7 +52,7 @@ Version in `package.json`. Dependencies: `3d-unity-core`, `com.unity.nuget.newto
 ## Verification honesty
 
 CI does not run Unity (no license): C# is not compiled and `Tests/` do not run there. CI checks the changeset,
-`package.json`, the `.meta` pairs and the release step. Compile and run the Test Runner (EditMode) in Unity 6000.6
+`package.json`, the `.meta` pairs and the release step. Compile and run the Test Runner (EditMode) in Unity 6000.7
 before opening a pull request and say so in it.
 
 ## Releasing
